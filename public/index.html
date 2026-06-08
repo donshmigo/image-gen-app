@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AdForge Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #080806;
+    --panel: rgba(23, 23, 19, 0.84);
+    --panel-strong: #181914;
+    --ink: #f6f3e8;
+    --muted: #9c9b8d;
+    --dim: #5f6258;
+    --line: rgba(246, 243, 232, 0.12);
+    --line-strong: rgba(246, 243, 232, 0.24);
+    --acid: #d8ff3e;
+    --acid-dark: #97bd16;
+    --danger: #ff6d57;
+    --blue: #8ac8ff;
+    --radius: 22px;
+    --shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: Manrope, sans-serif;
+    background:
+      radial-gradient(circle at 20% 5%, rgba(216, 255, 62, 0.16), transparent 26rem),
+      radial-gradient(circle at 90% 20%, rgba(138, 200, 255, 0.12), transparent 24rem),
+      linear-gradient(135deg, #050504 0%, #0f100c 52%, #070804 100%);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.34;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 52px 52px;
+    mask-image: linear-gradient(to bottom, black, transparent 88%);
+  }
+
+  button, input, textarea { font: inherit; }
+  button { color: inherit; }
+
+  .app { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 30px 0 80px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: "Archivo Black", sans-serif; letter-spacing: -0.06em; font-size: 28px; }
+  .brand-mark { width: 18px; height: 18px; background: var(--acid); border-radius: 50%; box-shadow: 0 0 42px rgba(216,255,62,0.82); }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px;
+    border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+    background: rgba(8, 8, 6, 0.56); font-size: 12px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .status-pill.ready .status-dot { background: var(--acid); box-shadow: 0 0 18px rgba(216,255,62,0.8); }
+  .status-pill.error .status-dot { background: var(--danger); }
+
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+    gap: 24px; align-items: stretch; margin-bottom: 24px;
+  }
+  .hero-copy {
+    min-height: 420px; border: 1px solid var(--line); border-radius: 34px;
+    padding: clamp(28px, 5vw, 56px); background: linear-gradient(145deg, rgba(24,25,20,0.92), rgba(9,9,6,0.84));
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .hero-copy::after {
+    content: "AD"; position: absolute; right: -24px; bottom: -52px;
+    font-family: "Archivo Black", sans-serif; font-size: 190px; letter-spacing: -0.12em;
+    color: rgba(246,243,232,0.035); transform: rotate(-8deg);
+  }
+  .eyebrow { color: var(--acid); text-transform: uppercase; letter-spacing: 0.18em; font-size: 12px; font-weight: 800; margin-bottom: 16px; }
+  h1 { margin: 0; font-family: "Archivo Black", sans-serif; font-size: clamp(48px, 8vw, 102px); line-height: 0.84; letter-spacing: -0.08em; max-width: 720px; }
+  .hero-copy p { color: var(--muted); font-size: 16px; line-height: 1.7; max-width: 650px; margin: 24px 0 0; }
+
+  .workflow {
+    border: 1px solid var(--line); border-radius: 34px; background: var(--panel);
+    backdrop-filter: blur(18px); overflow: hidden; box-shadow: var(--shadow);
+  }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+  .step { padding: 16px; color: var(--dim); border-right: 1px solid var(--line); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+  .step:last-child { border-right: 0; }
+  .step.active { color: var(--acid); background: rgba(216,255,62,0.08); }
+  .step.done { color: var(--ink); }
+  .page { display: none; padding: 24px; }
+  .page.active { display: block; }
+
+  .panel { border: 1px solid var(--line); background: rgba(8,8,6,0.5); border-radius: var(--radius); padding: 18px; }
+  .panel + .panel { margin-top: 14px; }
+  .section-title { font-family: "Archivo Black", sans-serif; letter-spacing: -0.04em; font-size: 26px; margin: 0 0 8px; }
+  .section-sub { color: var(--muted); line-height: 1.55; margin: 0 0 18px; font-size: 14px; }
+  .dropzone {
+    position: relative; min-height: 220px; display: grid; place-items: center; text-align: center;
+    border: 1px dashed var(--line-strong); border-radius: var(--radius);
+    background: linear-gradient(145deg, rgba(216,255,62,0.06), rgba(255,255,255,0.02));
+    cursor: pointer; transition: 180ms ease;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--acid); background: rgba(216,255,62,0.1); }
+  .dropzone input, .add-tile input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-title { font-family: "Archivo Black", sans-serif; font-size: 27px; letter-spacing: -0.04em; }
+  .drop-sub { color: var(--muted); margin-top: 8px; font-size: 13px; }
+
+  .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 12px; }
+  .image-card, .add-tile {
+    position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--line); background: var(--panel-strong);
+  }
+  .image-card.primary { border: 2px solid var(--acid); }
+  .image-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .image-actions { position: absolute; inset: 8px 8px auto 8px; display: flex; justify-content: space-between; gap: 6px; }
+  .mini-btn {
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.62);
+    border-radius: 999px; padding: 6px 9px; font-size: 11px; cursor: pointer;
+  }
+  .mini-btn.primary { background: var(--acid); color: #101106; border-color: var(--acid); font-weight: 900; }
+  .primary-label {
+    position: absolute; left: 8px; bottom: 8px; background: var(--acid); color: #0c0d06;
+    border-radius: 999px; padding: 5px 9px; font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+  }
+  .add-tile { display: grid; place-items: center; color: var(--muted); font-size: 38px; cursor: pointer; border-style: dashed; }
+  .add-tile:hover { border-color: var(--acid); color: var(--acid); }
+
+  .field label { display: block; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 100px; resize: vertical; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 16px; background: rgba(0,0,0,0.3);
+    padding: 14px 15px; outline: none; line-height: 1.5;
+  }
+  textarea:focus { border-color: var(--acid); box-shadow: 0 0 0 4px rgba(216,255,62,0.08); }
+
+  .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .btn {
+    border: 1px solid transparent; border-radius: 999px; padding: 13px 20px;
+    background: rgba(255,255,255,0.04); cursor: pointer; font-weight: 900;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--line-strong); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--acid); color: #0d0e07; }
+  .btn-ghost { border-color: var(--line); color: var(--ink); }
+  .helper { color: var(--muted); font-size: 12px; }
+  .error, .notice {
+    display: none; margin-top: 14px; border-radius: 16px; padding: 12px 14px;
+    border: 1px solid rgba(255,109,87,0.38); color: var(--danger); background: rgba(255,109,87,0.08);
+    font-size: 13px; line-height: 1.45;
+  }
+  .notice { border-color: rgba(216,255,62,0.22); color: var(--muted); background: rgba(216,255,62,0.06); }
+  .error.show, .notice.show { display: block; }
+
+  .count-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .count-btn { border: 1px solid var(--line); border-radius: 999px; padding: 9px 15px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 800; }
+  .count-btn.selected { border-color: var(--acid); color: var(--acid); background: rgba(216,255,62,0.08); }
+  .concept-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .concept-card {
+    border: 1px solid var(--line); border-radius: 20px; padding: 16px; background: rgba(0,0,0,0.26);
+    cursor: pointer; min-height: 230px; transition: 160ms ease; position: relative;
+  }
+  .concept-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .concept-card.selected { border-color: var(--acid); background: rgba(216,255,62,0.08); }
+  .concept-kicker { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; font-weight: 900; margin-bottom: 10px; }
+  .concept-name { font-family: "Archivo Black", sans-serif; font-size: 20px; line-height: 1; letter-spacing: -0.05em; padding-right: 30px; }
+  .concept-headline { color: var(--acid); margin: 8px 0 12px; font-weight: 800; }
+  .pill { display: inline-block; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 4px 8px; font-size: 11px; margin: 0 5px 8px 0; }
+  .concept-body { color: var(--muted); font-size: 12px; line-height: 1.55; }
+  .selection-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: 1px solid var(--line); background: rgba(0,0,0,0.24); border-radius: 18px;
+    padding: 12px 14px; margin: 16px 0;
+  }
+  .selection-bar strong { color: var(--acid); }
+
+  .ads-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .ad-card { border: 1px solid var(--line); background: rgba(0,0,0,0.28); border-radius: 24px; overflow: hidden; }
+  .ad-image { aspect-ratio: 1; display: grid; place-items: center; background: #11120d; overflow: hidden; }
+  .ad-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ad-meta { padding: 14px; }
+  .ad-title { font-family: "Archivo Black", sans-serif; letter-spacing: -0.04em; font-size: 18px; }
+  .ad-sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .ad-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .ad-actions .btn { flex: 1; padding: 10px 12px; font-size: 12px; }
+  .loader { display: grid; place-items: center; gap: 12px; color: var(--muted); text-align: center; padding: 20px; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--acid); animation: spin 840ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 920px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-copy { min-height: 320px; }
+  }
+  @media (max-width: 680px) {
+    .app { width: min(100% - 22px, 1180px); padding-top: 18px; }
+    .topbar, .selection-bar { align-items: flex-start; flex-direction: column; }
+    .steps { grid-template-columns: 1fr; }
+    .step { border-right: 0; border-bottom: 1px solid var(--line); }
+    .concept-grid, .ads-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark"></span> AdForge</div>
+    <div class="status-pill" id="server-status"><span class="status-dot"></span><span>Checking server</span></div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">Product-in, campaign-out</div>
+      <h1>Forge ads from real product images.</h1>
+      <p>Upload product and reference shots, generate sharp creative territories, then render polished square ads with the real product kept at the center of the composition.</p>
+    </div>
+
+    <div class="workflow">
+      <div class="steps">
+        <div class="step active" id="step-1">01 Upload</div>
+        <div class="step" id="step-2">02 Concepts</div>
+        <div class="step" id="step-3">03 Ads</div>
+      </div>
+
+      <section class="page active" id="page-1">
+        <h2 class="section-title">Reference Set</h2>
+        <p class="section-sub">Add the product shot first, then any mood, texture, packaging, or lifestyle references. Choose one primary image for final ad generation.</p>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="image/*" multiple />
+          <div>
+            <div class="drop-title">Drop product images</div>
+            <div class="drop-sub">PNG, JPG, WEBP. The primary image is preserved in the final ads.</div>
+          </div>
+        </div>
+        <div class="panel" id="image-panel" style="display:none;">
+          <div class="image-grid" id="image-grid"></div>
+        </div>
+        <div class="panel field">
+          <label for="brand-context">Brand / Product Context</label>
+          <textarea id="brand-context" placeholder="Example: Premium Japanese whisky for affluent 35-50 year old buyers. Modern luxury, quiet confidence, editorial print tone."></textarea>
+        </div>
+        <div class="error" id="page1-error"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="concept-btn" disabled>Generate 10 Concepts</button>
+          <span class="helper" id="upload-helper">Upload at least one image to begin.</span>
+        </div>
+      </section>
+
+      <section class="page" id="page-2">
+        <h2 class="section-title">Creative Territories</h2>
+        <p class="section-sub">Pick the exact number of concepts you want rendered as finished ads.</p>
+        <div class="count-row" id="count-row">
+          <button class="count-btn selected" data-count="3">3 ads</button>
+          <button class="count-btn" data-count="5">5 ads</button>
+          <button class="count-btn" data-count="10">10 ads</button>
+        </div>
+        <div class="concept-grid" id="concept-grid"></div>
+        <div class="selection-bar">
+          <span>Selected <strong id="selected-count">0</strong> / <span id="target-count">3</span></span>
+          <span class="helper" id="selection-helper">Choose 3 concepts to continue.</span>
+        </div>
+        <div class="error" id="page2-error"></div>
+        <div class="actions">
+          <button class="btn btn-ghost" id="back-upload-btn">Back to Upload</button>
+          <button class="btn btn-primary" id="ads-btn" disabled>Create Selected Ads</button>
+        </div>
+      </section>
+
+      <section class="page" id="page-3">
+        <h2 class="section-title">Finished Ads</h2>
+        <p class="section-sub" id="ads-progress">Ready to render.</p>
+        <div class="ads-grid" id="ads-grid"></div>
+        <div class="notice" id="ads-notice"></div>
+        <div class="actions">
+          <button class="btn btn-ghost" id="back-concepts-btn">Adjust Concepts</button>
+          <button class="btn btn-primary" id="start-over-btn">Start Over</button>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<script>
+const state = {
+  images: [],
+  primaryId: null,
+  concepts: [],
+  selectedIds: new Set(),
+  targetCount: 3,
+  ads: new Map(),
+  serverReady: false
+};
+
+const els = {
+  status: document.getElementById('server-status'),
+  dropzone: document.getElementById('dropzone'),
+  fileInput: document.getElementById('file-input'),
+  imagePanel: document.getElementById('image-panel'),
+  imageGrid: document.getElementById('image-grid'),
+  brand: document.getElementById('brand-context'),
+  conceptBtn: document.getElementById('concept-btn'),
+  uploadHelper: document.getElementById('upload-helper'),
+  page1Error: document.getElementById('page1-error'),
+  conceptGrid: document.getElementById('concept-grid'),
+  selectedCount: document.getElementById('selected-count'),
+  targetCount: document.getElementById('target-count'),
+  selectionHelper: document.getElementById('selection-helper'),
+  page2Error: document.getElementById('page2-error'),
+  adsBtn: document.getElementById('ads-btn'),
+  adsGrid: document.getElementById('ads-grid'),
+  adsProgress: document.getElementById('ads-progress'),
+  adsNotice: document.getElementById('ads-notice')
+};
+
+checkServer();
+
+els.fileInput.addEventListener('change', (event) => addFiles(event.target.files));
+els.dropzone.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  els.dropzone.classList.add('drag');
+});
+els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('drag'));
+els.dropzone.addEventListener('drop', (event) => {
+  event.preventDefault();
+  els.dropzone.classList.remove('drag');
+  addFiles(event.dataTransfer.files);
+});
+els.conceptBtn.addEventListener('click', generateConcepts);
+document.getElementById('back-upload-btn').addEventListener('click', () => goPage(1));
+document.getElementById('back-concepts-btn').addEventListener('click', () => goPage(2));
+document.getElementById('start-over-btn').addEventListener('click', () => {
+  state.concepts = [];
+  state.selectedIds.clear();
+  state.ads.clear();
+  goPage(1);
+  renderConcepts();
+  renderAds();
+});
+document.getElementById('count-row').addEventListener('click', (event) => {
+  const button = event.target.closest('.count-btn');
+  if (!button) return;
+  document.querySelectorAll('.count-btn').forEach((item) => item.classList.remove('selected'));
+  button.classList.add('selected');
+  state.targetCount = Number(button.dataset.count);
+  trimSelectionToTarget();
+  renderConcepts();
+});
+els.adsBtn.addEventListener('click', generateAds);
+
+async function checkServer() {
+  try {
+    const result = await apiJson('/api/health');
+    state.serverReady = Boolean(result.ok);
+    els.status.classList.toggle('ready', state.serverReady);
+    els.status.classList.toggle('error', !state.serverReady);
+    els.status.querySelector('span:last-child').textContent = state.serverReady
+      ? `Server ready (${result.textModel}, ${result.imageModel})`
+      : result.message;
+  } catch (error) {
+    state.serverReady = false;
+    els.status.classList.add('error');
+    els.status.querySelector('span:last-child').textContent = error.message;
+  }
+  updateUploadState();
+}
+
+function addFiles(files) {
+  Array.from(files || []).filter((file) => file.type.startsWith('image/')).forEach((file) => {
+    const image = {
+      id: crypto.randomUUID(),
+      file,
+      name: file.name,
+      url: URL.createObjectURL(file)
+    };
+    state.images.push(image);
+    if (!state.primaryId) state.primaryId = image.id;
+  });
+  els.fileInput.value = '';
+  renderImages();
+}
+
+function renderImages() {
+  els.imagePanel.style.display = state.images.length ? '' : 'none';
+  els.imageGrid.replaceChildren();
+
+  state.images.forEach((image) => {
+    const card = document.createElement('div');
+    card.className = `image-card${image.id === state.primaryId ? ' primary' : ''}`;
+
+    const img = document.createElement('img');
+    img.src = image.url;
+    img.alt = image.name;
+
+    const actions = document.createElement('div');
+    actions.className = 'image-actions';
+
+    const primaryButton = document.createElement('button');
+    primaryButton.className = `mini-btn${image.id === state.primaryId ? ' primary' : ''}`;
+    primaryButton.type = 'button';
+    primaryButton.textContent = image.id === state.primaryId ? 'Primary' : 'Make Primary';
+    primaryButton.addEventListener('click', () => {
+      state.primaryId = image.id;
+      renderImages();
+    });
+
+    const removeButton = document.createElement('button');
+    removeButton.className = 'mini-btn';
+    removeButton.type = 'button';
+    removeButton.textContent = 'Remove';
+    removeButton.addEventListener('click', () => removeImage(image.id));
+
+    actions.append(primaryButton, removeButton);
+    card.append(img, actions);
+    if (image.id === state.primaryId) {
+      const label = document.createElement('div');
+      label.className = 'primary-label';
+      label.textContent = 'PRIMARY';
+      card.append(label);
+    }
+    els.imageGrid.append(card);
+  });
+
+  const addTile = document.createElement('label');
+  addTile.className = 'add-tile';
+  addTile.textContent = '+';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.multiple = true;
+  input.addEventListener('change', (event) => addFiles(event.target.files));
+  addTile.append(input);
+  els.imageGrid.append(addTile);
+  updateUploadState();
+}
+
+function removeImage(id) {
+  const image = state.images.find((item) => item.id === id);
+  if (image) URL.revokeObjectURL(image.url);
+  state.images = state.images.filter((item) => item.id !== id);
+  if (state.primaryId === id) state.primaryId = state.images[0]?.id || null;
+  renderImages();
+}
+
+function updateUploadState() {
+  els.conceptBtn.disabled = !state.images.length || !state.serverReady;
+  if (!state.serverReady) {
+    els.uploadHelper.textContent = 'Add OPENAI_API_KEY to .env and restart the server.';
+  } else if (!state.images.length) {
+    els.uploadHelper.textContent = 'Upload at least one image to begin.';
+  } else {
+    els.uploadHelper.textContent = `${state.images.length} image${state.images.length === 1 ? '' : 's'} ready.`;
+  }
+}
+
+async function generateConcepts() {
+  clearError(els.page1Error);
+  if (!state.images.length) return showError(els.page1Error, 'Upload at least one image.');
+  if (!state.serverReady) return showError(els.page1Error, 'Server is not ready. Check OPENAI_API_KEY in .env.');
+
+  setBusy(els.conceptBtn, true, 'Analyzing product...');
+  try {
+    const formData = new FormData();
+    orderedImages().slice(0, 8).forEach((image) => formData.append('images', image.file, image.name));
+    formData.append('brand', els.brand.value.trim());
+
+    const result = await apiJson('/api/concepts', { method: 'POST', body: formData });
+    state.concepts = result.concepts || [];
+    state.selectedIds.clear();
+    goPage(2);
+    renderConcepts();
+  } catch (error) {
+    showError(els.page1Error, error.message);
+  } finally {
+    setBusy(els.conceptBtn, false, 'Generate 10 Concepts');
+  }
+}
+
+function renderConcepts() {
+  els.conceptGrid.replaceChildren();
+  state.concepts.forEach((concept, index) => {
+    const card = document.createElement('article');
+    card.className = `concept-card${state.selectedIds.has(concept.id) ? ' selected' : ''}`;
+    card.addEventListener('click', () => toggleConcept(concept.id));
+
+    card.append(
+      textEl('div', 'concept-kicker', `Concept ${String(index + 1).padStart(2, '0')} / ${concept.style}`),
+      textEl('div', 'concept-name', concept.name),
+      textEl('div', 'concept-headline', `"${concept.headline}"`)
+    );
+
+    const pills = document.createElement('div');
+    pills.append(textEl('span', 'pill', concept.style));
+    if (concept.reference) pills.append(textEl('span', 'pill', concept.reference.split(',')[0]));
+    card.append(pills);
+
+    const visual = textEl('div', 'concept-body', concept.visual);
+    const emotion = textEl('div', 'concept-body', `Emotion: ${concept.emotion}`);
+    emotion.style.marginTop = '8px';
+    card.append(visual, emotion);
+    els.conceptGrid.append(card);
+  });
+  updateSelectionState();
+}
+
+function toggleConcept(id) {
+  clearError(els.page2Error);
+  if (state.selectedIds.has(id)) {
+    state.selectedIds.delete(id);
+  } else if (state.selectedIds.size < state.targetCount) {
+    state.selectedIds.add(id);
+  } else {
+    showError(els.page2Error, `You already selected ${state.targetCount}. Deselect one first.`);
+  }
+  renderConcepts();
+}
+
+function trimSelectionToTarget() {
+  const selected = Array.from(state.selectedIds).slice(0, state.targetCount);
+  state.selectedIds = new Set(selected);
+}
+
+function updateSelectionState() {
+  els.selectedCount.textContent = state.selectedIds.size;
+  els.targetCount.textContent = state.targetCount;
+  const remaining = state.targetCount - state.selectedIds.size;
+  els.selectionHelper.textContent = remaining === 0
+    ? 'Ready to create ads.'
+    : `Choose ${remaining} more concept${remaining === 1 ? '' : 's'} to continue.`;
+  els.adsBtn.disabled = state.selectedIds.size !== state.targetCount;
+}
+
+async function generateAds() {
+  clearError(els.page2Error);
+  if (state.selectedIds.size !== state.targetCount) {
+    showError(els.page2Error, `Select exactly ${state.targetCount} concepts.`);
+    return;
+  }
+  goPage(3);
+  state.ads.clear();
+  renderAds();
+
+  const selectedConcepts = state.concepts.filter((concept) => state.selectedIds.has(concept.id));
+  let completed = 0;
+  updateProgress(completed, selectedConcepts.length);
+  await runPool(selectedConcepts, 2, async (concept) => {
+    await renderOneAd(concept);
+    completed += 1;
+    updateProgress(completed, selectedConcepts.length);
+  });
+}
+
+async function renderOneAd(concept) {
+  state.ads.set(concept.id, { status: 'loading', concept });
+  renderAds();
+  try {
+    const formData = new FormData();
+    const prepared = await makeContainedPng(primaryImage().file);
+    formData.append('images', prepared, 'primary-product.png');
+    orderedImages()
+      .filter((image) => image.id !== state.primaryId)
+      .slice(0, 7)
+      .forEach((image) => formData.append('images', image.file, image.name));
+    formData.append('brand', els.brand.value.trim());
+    formData.append('concept', JSON.stringify(concept));
+
+    const result = await apiJson('/api/ads', { method: 'POST', body: formData });
+    state.ads.set(concept.id, { status: 'done', concept, imageUrl: result.imageUrl });
+  } catch (error) {
+    state.ads.set(concept.id, { status: 'error', concept, error: error.message });
+  }
+  renderAds();
+}
+
+function renderAds() {
+  els.adsGrid.replaceChildren();
+  const selectedConcepts = state.concepts.filter((concept) => state.selectedIds.has(concept.id));
+  selectedConcepts.forEach((concept) => {
+    const ad = state.ads.get(concept.id) || { status: 'loading', concept };
+    const card = document.createElement('article');
+    card.className = 'ad-card';
+    const imageWrap = document.createElement('div');
+    imageWrap.className = 'ad-image';
+
+    if (ad.status === 'done') {
+      const img = document.createElement('img');
+      img.src = ad.imageUrl;
+      img.alt = concept.name;
+      imageWrap.append(img);
+    } else if (ad.status === 'error') {
+      const errorBox = document.createElement('div');
+      errorBox.className = 'loader';
+      errorBox.style.color = 'var(--danger)';
+      errorBox.append(textEl('div', '', ad.error || 'Image generation failed.'));
+      imageWrap.append(errorBox);
+    } else {
+      const loader = document.createElement('div');
+      loader.className = 'loader';
+      const spinner = document.createElement('div');
+      spinner.className = 'spinner';
+      loader.append(spinner, textEl('div', '', `Rendering "${concept.name}"`));
+      imageWrap.append(loader);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'ad-meta';
+    meta.append(textEl('div', 'ad-title', concept.name), textEl('div', 'ad-sub', `"${concept.headline}" / ${concept.style}`));
+
+    const actions = document.createElement('div');
+    actions.className = 'ad-actions';
+    if (ad.status === 'done') {
+      const download = button('Download', 'btn btn-primary', () => downloadImage(ad.imageUrl, concept.name));
+      const open = button('Open Full', 'btn btn-ghost', () => openImage(ad.imageUrl));
+      actions.append(download, open);
+    } else if (ad.status === 'error') {
+      actions.append(button('Retry', 'btn btn-primary', () => renderOneAd(concept)));
+    }
+    meta.append(actions);
+    card.append(imageWrap, meta);
+    els.adsGrid.append(card);
+  });
+}
+
+function updateProgress(done, total) {
+  els.adsProgress.textContent = `Rendered ${done} of ${total} ads.`;
+  if (done === total) {
+    els.adsNotice.textContent = 'Tip: if a product detail is not faithful enough, retry that card with a simpler brand context or a cleaner primary image.';
+    els.adsNotice.classList.add('show');
+  } else {
+    els.adsNotice.classList.remove('show');
+  }
+}
+
+function goPage(number) {
+  document.querySelectorAll('.page').forEach((page, index) => page.classList.toggle('active', index === number - 1));
+  for (let i = 1; i <= 3; i += 1) {
+    const step = document.getElementById(`step-${i}`);
+    step.classList.toggle('active', i === number);
+    step.classList.toggle('done', i < number);
+  }
+}
+
+function orderedImages() {
+  const primary = primaryImage();
+  return [primary, ...state.images.filter((image) => image.id !== state.primaryId)].filter(Boolean);
+}
+
+function primaryImage() {
+  return state.images.find((image) => image.id === state.primaryId) || state.images[0];
+}
+
+async function makeContainedPng(file, size = 1024) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const scale = Math.min((size * 0.88) / bitmap.width, (size * 0.88) / bitmap.height);
+  const width = bitmap.width * scale;
+  const height = bitmap.height * scale;
+  const x = (size - width) / 2;
+  const y = (size - height) / 2;
+  ctx.drawImage(bitmap, x, y, width, height);
+  bitmap.close?.();
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Could not prepare product image.')), 'image/png');
+  });
+  return new File([blob], 'primary-product.png', { type: 'image/png' });
+}
+
+async function apiJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const text = await response.text();
+  let payload = {};
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = { error: text };
+    }
+  }
+  if (!response.ok) {
+    throw new Error(payload.error || `Request failed with status ${response.status}.`);
+  }
+  return payload;
+}
+
+async function runPool(items, limit, worker) {
+  const queue = [...items];
+  const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    while (queue.length) {
+      const item = queue.shift();
+      await worker(item);
+    }
+  });
+  await Promise.all(workers);
+}
+
+function setBusy(button, busy, label) {
+  button.disabled = busy || (!state.images.length && button === els.conceptBtn);
+  button.textContent = label;
+}
+
+function showError(element, message) {
+  element.textContent = message;
+  element.classList.add('show');
+}
+
+function clearError(element) {
+  element.textContent = '';
+  element.classList.remove('show');
+}
+
+function textEl(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text || '';
+  return element;
+}
+
+function button(label, className, onClick) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = className;
+  element.textContent = label;
+  element.addEventListener('click', onClick);
+  return element;
+}
+
+function downloadImage(src, name) {
+  const anchor = document.createElement('a');
+  anchor.href = src;
+  anchor.download = `${slugify(name)}-ad.png`;
+  anchor.click();
+}
+
+function openImage(src) {
+  const tab = window.open();
+  if (tab) {
+    tab.document.write(`<img src="${src}" alt="Generated ad" style="width:100%;height:auto;background:#111;" />`);
+    tab.document.close();
+  }
+}
+
+function slugify(value) {
+  return String(value || 'ad').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'ad';
+}
+</script>
+</body>
+</html>

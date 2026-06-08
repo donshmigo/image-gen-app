@@ -1,0 +1,18 @@
+{
+  "name": "adforge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "dotenv": "latest",
+    "express": "latest",
+    "multer": "latest"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

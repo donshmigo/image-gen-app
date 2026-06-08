@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AdForge</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0f; --surface: #16161a; --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.08); --border-hover: rgba(255,255,255,0.18);
+    --text: #f0f0f0; --muted: #888; --accent: #d4ff5e;
+    --accent-dim: rgba(212,255,94,0.12); --accent-dark: #a8cc40;
+    --danger: #ff5e5e; --radius: 12px; --radius-lg: 20px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.5px; margin-bottom: 48px; display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; display: inline-block; }
+  .steps { display: flex; margin-bottom: 40px; border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .step { flex: 1; padding: 10px 14px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; border-right: 0.5px solid var(--border); transition: all 0.2s; }
+  .step:last-child { border-right: none; }
+  .step.active { background: var(--accent-dim); color: var(--accent); }
+  .step.done { color: var(--accent-dark); }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
+  .step.done .step-num { background: var(--accent-dark); border-color: var(--accent-dark); color: #000; }
+  .step.done .step-num::after { content: '✓'; font-size: 10px; }
+  .step.active .step-num { background: var(--accent); border-color: var(--accent); color: #000; }
+  .upload-zone { border: 1.5px dashed var(--border-hover); border-radius: var(--radius-lg); padding: 60px 40px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; background: var(--surface); }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-dim); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 40px; margin-bottom: 16px; }
+  .upload-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .upload-sub { color: var(--muted); font-size: 14px; }
+  .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .preview-item { position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 1; background: var(--surface2); border: 0.5px solid var(--border); }
+  .preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .preview-item .remove { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.7); border: none; color: #fff; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .preview-item.primary-img { border-color: var(--accent); border-width: 2px; }
+  .primary-badge { position: absolute; bottom: 6px; left: 6px; background: var(--accent); color: #000; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-family: 'Syne', sans-serif; }
+  .add-more { aspect-ratio: 1; border: 1.5px dashed var(--border-hover); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); font-size: 28px; background: var(--surface); transition: all 0.2s; position: relative; }
+  .add-more:hover { border-color: var(--accent); color: var(--accent); }
+  .add-more input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .api-section { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; }
+  .api-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .api-input { width: 100%; background: var(--bg); border: 0.5px solid var(--border-hover); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; outline: none; transition: border-color 0.2s; }
+  .api-input:focus { border-color: var(--accent); }
+  .btn { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px; padding: 12px 24px; border-radius: 10px; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #c4f040; transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-outline { background: transparent; color: var(--text); border: 0.5px solid var(--border-hover); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .count-selector { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+  .count-btn { padding: 7px 18px; border-radius: 8px; border: 0.5px solid var(--border-hover); background: var(--surface); color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .count-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .count-btn.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .concepts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .concept-card { border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 18px; cursor: pointer; background: var(--surface); transition: all 0.15s; position: relative; }
+  .concept-card:hover { border-color: var(--border-hover); background: var(--surface2); }
+  .concept-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+  .concept-card.selected::after { content: '✓'; position: absolute; top: 12px; right: 14px; width: 20px; height: 20px; background: var(--accent); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .concept-num { font-size: 10px; color: var(--muted); font-family: 'Syne', sans-serif; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .concept-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; padding-right: 28px; }
+  .concept-tagline { font-size: 12px; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
+  .concept-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; border: 0.5px solid var(--border-hover); color: var(--muted); margin-right: 4px; margin-bottom: 6px; }
+  .concept-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .selection-info { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .sel-count { color: var(--muted); }
+  .sel-count strong { color: var(--accent); }
+  .sel-warning { color: var(--danger); font-size: 12px; }
+  .ads-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+  .ad-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .ad-image { width: 100%; aspect-ratio: 1; background: var(--surface2); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ad-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ad-generating { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; padding: 20px; text-align: center; }
+  .spinner { width: 28px; height: 28px; border: 2px solid var(--border-hover); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ad-meta { padding: 14px 16px; }
+  .ad-concept-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+  .ad-concept-tag { font-size: 11px; color: var(--accent); margin-bottom: 10px; }
+  .ad-actions { display: flex; gap: 8px; }
+  .ad-btn { flex: 1; padding: 7px 12px; border-radius: 8px; border: 0.5px solid var(--border-hover); background: transparent; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .ad-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ad-btn.primary-btn { background: var(--accent); color: #000; border-color: var(--accent); }
+  .ad-btn.primary-btn:hover { background: #c4f040; }
+  .error-msg { background: rgba(255,94,94,0.1); border: 0.5px solid rgba(255,94,94,0.3); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--danger); margin-bottom: 16px; }
+  .info-msg { background: rgba(212,255,94,0.07); border: 0.5px solid rgba(212,255,94,0.2); border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; background: var(--accent-dim); color: var(--accent); font-family: 'Syne', sans-serif; font-weight: 600; margin-left: 8px; }
+  .divider { height: 0.5px; background: var(--border); margin: 32px 0; }
+  .actions-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo"><span class="logo-dot"></span> AdForge</div>
+
+  <div class="steps">
+    <div class="step active" id="s1"><div class="step-num">1</div><span>Upload Images</span></div>
+    <div class="step" id="s2"><div class="step-num">2</div><span>Choose Concepts</span></div>
+    <div class="step" id="s3"><div class="step-num">3</div><span>Generate Ads</span></div>
+  </div>
+
+  <!-- PAGE 1 -->
+  <div class="page active" id="page1">
+    <div id="upload-initial">
+      <div class="upload-zone" id="dropzone">
+        <input type="file" id="file-input" accept="image/*" multiple />
+        <div class="upload-icon">📸</div>
+        <div class="upload-title">Drop your product images here</div>
+        <div class="upload-sub">PNG, JPG, WEBP · First image = hero product used in every ad</div>
+      </div>
+    </div>
+    <div id="upload-preview" style="display:none;">
+      <div class="preview-grid" id="preview-grid"></div>
+      <div class="info-msg">⭐ Image marked <strong style="color:var(--accent)">PRIMARY</strong> is passed directly into every ad — your actual product will always appear.</div>
+    </div>
+    <div class="api-section" style="margin-top:20px;">
+      <div class="api-label">🔑 OpenAI API Key <span style="color:var(--danger);font-size:11px;">· memory only, never stored</span></div>
+      <input class="api-input" type="password" id="api-key" placeholder="sk-..." autocomplete="off" />
+    </div>
+    <div class="api-section">
+      <div class="api-label">🏷️ Brand / Product Context <span style="color:var(--muted);font-size:11px;">· be specific for better concepts</span></div>
+      <input class="api-input" type="text" id="brand-context" placeholder="e.g. Premium Japanese whisky, target 35-50 affluent men, modern luxury positioning..." />
+    </div>
+    <div id="page1-error" class="error-msg" style="display:none;"></div>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="analyze-btn" disabled><span id="analyze-label">Analyze & Generate Concepts →</span></button>
+      <span style="font-size:12px;color:var(--muted);" id="img-count-label"></span>
+    </div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="page2">
+    <div class="section-title">AI-Generated Concepts</div>
+    <div class="section-sub">Select how many ads you want, then pick your favourites.</div>
+    <div style="margin-bottom:8px;font-size:12px;color:var(--muted);">Ads to generate:</div>
+    <div class="count-selector" id="count-selector">
+      <button class="count-btn selected" data-count="3">3 ads</button>
+      <button class="count-btn" data-count="5">5 ads</button>
+      <button class="count-btn" data-count="10">10 ads</button>
+    </div>
+    <div id="concepts-grid" class="concepts-grid"></div>
+    <div class="selection-info">
+      <div class="sel-count">Selected: <strong id="sel-num">0</strong> / <span id="sel-target">3</span></div>
+      <div id="sel-warning" class="sel-warning"></div>
+    </div>
+    <div id="page2-error" class="error-msg" style="display:none;"></div>
+    <div class="actions-row">
+      <button class="btn btn-outline" onclick="goPage(1)">← Back</button>
+      <button class="btn btn-primary" id="generate-btn" disabled>✦ Create Concepts</button>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div class="page" id="page3">
+    <div class="section-title">Generated Ads <span class="badge" id="ads-badge">0 / 0</span></div>
+    <div class="section-sub">Your actual product, world-class art direction.</div>
+    <div class="ads-grid" id="ads-grid"></div>
+    <div class="divider"></div>
+    <div class="actions-row">
+      <button class="btn btn-outline" onclick="goPage(2)">← Adjust Selection</button>
+      <button class="btn btn-primary" onclick="goPage(1)">Start Over</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let uploadedImages = [];
+let generatedConcepts = [];
+let selectedConcepts = new Set();
+let targetCount = 3;
+
+function goPage(n) {
+  document.querySelectorAll('.page').forEach((p,i) => p.classList.toggle('active', i===n-1));
+  for(let i=1;i<=3;i++){
+    const s = document.getElementById('s'+i);
+    s.classList.remove('active','done');
+    if(i < n) s.classList.add('done');
+    if(i === n) s.classList.add('active');
+  }
+}
+
+function handleFiles(files) {
+  Array.from(files).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadedImages.push({ name: f.name, src: e.target.result });
+      renderPreviews();
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function renderPreviews() {
+  const grid = document.getElementById('preview-grid');
+  document.getElementById('upload-initial').style.display = uploadedImages.length ? 'none' : '';
+  document.getElementById('upload-preview').style.display = uploadedImages.length ? '' : 'none';
+  grid.innerHTML = '';
+  uploadedImages.forEach((img, idx) => {
+    const div = document.createElement('div');
+    div.className = 'preview-item' + (idx === 0 ? ' primary-img' : '');
+    div.innerHTML = `
+      <img src="${img.src}" />
+      <button class="remove" onclick="removeImg(${idx})">✕</button>
+      ${idx === 0 ? '<div class="primary-badge">PRIMARY</div>' : ''}
+    `;
+    grid.appendChild(div);
+  });
+  const addMore = document.createElement('div');
+  addMore.className = 'add-more';
+  addMore.innerHTML = `<input type="file" accept="image/*" multiple /> +`;
+  addMore.querySelector('input').addEventListener('change', e => handleFiles(e.target.files));
+  grid.appendChild(addMore);
+  document.getElementById('analyze-btn').disabled = !uploadedImages.length;
+  document.getElementById('img-count-label').textContent = uploadedImages.length
+    ? `${uploadedImages.length} image${uploadedImages.length>1?'s':''} ready` : '';
+}
+
+function removeImg(idx) { uploadedImages.splice(idx,1); renderPreviews(); }
+
+document.getElementById('file-input').addEventListener('change', e => handleFiles(e.target.files));
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFiles(e.dataTransfer.files); });
+
+document.getElementById('count-selector').addEventListener('click', e => {
+  const btn = e.target.closest('.count-btn');
+  if(!btn) return;
+  document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  targetCount = parseInt(btn.dataset.count);
+  document.getElementById('sel-target').textContent = targetCount;
+  updateGenerateBtn();
+});
+
+// Convert any image src to a square RGBA PNG blob via canvas
+// The /edits endpoint requires PNG with alpha channel
+function toRGBAPngBlob(src, size = 1024) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      // Fill transparent so alpha channel is present
+      ctx.clearRect(0, 0, size, size);
+      // Draw image centered/cropped to square
+      const scale = Math.max(size / img.width, size / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      const x = (size - w) / 2;
+      const y = (size - h) / 2;
+      ctx.drawImage(img, x, y, w, h);
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas toBlob failed'));
+      }, 'image/png');
+    };
+    img.onerror = () => reject(new Error('Image load failed'));
+    img.src = src;
+  });
+}
+
+function extractJSON(raw) {
+  if (!raw || typeof raw !== 'string') throw new Error('Empty response from API');
+  let cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  try { return JSON.parse(cleaned); } catch(_) {}
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch(_) {}
+  }
+  const arrMatch = cleaned.match(/"concepts"\s*:\s*(\[[\s\S]*?\])\s*[,}]/);
+  if (arrMatch) { try { return { concepts: JSON.parse(arrMatch[1]) }; } catch(_) {} }
+  throw new Error('Could not parse concept JSON. Snippet: ' + cleaned.slice(0, 200));
+}
+
+function buildConceptPrompt(brand) {
+  return `You are a world-class creative director with experience at Wieden+Kennedy, BBDO, and Droga5.
+
+Analyze the product in these images and generate exactly 10 distinct, world-class advertisement concepts for static ads.
+${brand ? `\nBrand context: ${brand}` : ''}
+
+The actual product image will be passed directly into the image generation AI — every concept must feature the real product prominently.
+
+Each concept must include:
+- name: sharp memorable campaign name
+- headline: punchy copywriter-quality line, max 7 words
+- tagline: brand voice line, max 6 words
+- visual: exact scene, composition, lighting, mood in 2-3 sentences. Specify lighting style (Rembrandt, chiaroscuro, golden hour, studio strobe), composition (rule of thirds, negative space, Dutch angle), color grading (desaturated, high contrast, muted pastels, neon wash), and exactly where and how the product sits in the frame.
+- typography: font style, placement, size hierarchy, color
+- emotion: single human truth this taps into (1 sentence)
+- reference: 1-2 real campaigns or photographers this draws from
+- style: one of [Luxury Editorial, Minimalist, Cinematic, Brutalist, Retro/Archival, Street/Urban, Surrealist, Documentary, High Fashion, Product Hero]
+
+Make concepts wildly diverse in visual language and tone.
+
+CRITICAL: Respond with ONLY a raw JSON object. No markdown. No backticks. No text before or after. Start with { end with }.
+{"concepts":[{"name":"...","headline":"...","tagline":"...","visual":"...","typography":"...","emotion":"...","reference":"...","style":"..."}]}`;
+}
+
+function buildImagePrompt(c, brand) {
+  return `Award-winning static print advertisement, Cannes Lions Grand Prix quality.
+
+CRITICAL: The uploaded product image is the hero. Preserve its exact shape, label, colors, and design. Do not invent or replace the product — use exactly what is shown in the reference image.
+
+CAMPAIGN: "${c.name}"
+HEADLINE (render as legible typeset text in the ad): "${c.headline}"
+TAGLINE: "${c.tagline}"
+${brand ? `BRAND: ${brand}` : ''}
+STYLE: ${c.style}
+
+VISUAL DIRECTION: ${c.visual}
+
+TYPOGRAPHY: ${c.typography}. Headline must be beautifully typeset and clearly readable.
+
+INSPIRED BY: ${c.reference}
+
+STANDARDS:
+- Product from reference image featured prominently and faithfully
+- Magazine editorial quality — Vogue, Wired, luxury print
+- Cinematic, purposeful lighting and color grading
+- Strong composition with intentional negative space
+- No stock photo look, no generic AI aesthetic
+- Senior art director execution quality
+- Square 1:1 format`;
+}
+
+document.getElementById('analyze-btn').addEventListener('click', async () => {
+  const apiKey = document.getElementById('api-key').value.trim();
+  const brand = document.getElementById('brand-context').value.trim();
+  const errEl = document.getElementById('page1-error');
+  errEl.style.display = 'none';
+  if(!apiKey){ errEl.textContent = 'Please enter your OpenAI API key.'; errEl.style.display=''; return; }
+  if(!uploadedImages.length){ errEl.textContent = 'Please upload at least one image.'; errEl.style.display=''; return; }
+
+  const btn = document.getElementById('analyze-btn');
+  const lbl = document.getElementById('analyze-label');
+  btn.disabled = true; lbl.textContent = 'Analyzing — ~15s...';
+
+  try {
+    const imageContents = uploadedImages.slice(0,4).map(img => ({
+      type:'image_url', image_url:{ url: img.src, detail:'high' }
+    }));
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: 'gpt-4o',
+        max_tokens: 4000,
+        response_format: { type: 'json_object' },
+        messages:[{ role:'user', content:[{ type:'text', text: buildConceptPrompt(brand) }, ...imageContents] }]
+      })
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'API error'); }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if(!content) throw new Error('No content returned from API.');
+    const parsed = extractJSON(content);
+    if(!parsed.concepts?.length) throw new Error('API returned no concepts. Try again.');
+    generatedConcepts = parsed.concepts;
+    selectedConcepts.clear();
+    goPage(2);
+    renderConcepts();
+  } catch(e) {
+    errEl.textContent = 'Error: ' + e.message; errEl.style.display = '';
+  } finally {
+    btn.disabled = false; lbl.textContent = 'Analyze & Generate Concepts →';
+  }
+});
+
+function renderConcepts() {
+  const grid = document.getElementById('concepts-grid');
+  grid.innerHTML = '';
+  generatedConcepts.forEach((c,i) => {
+    const safeRef = (c.reference||'').split(',')[0].trim();
+    const card = document.createElement('div');
+    card.className = 'concept-card';
+    card.innerHTML = `
+      <div class="concept-num">Concept ${String(i+1).padStart(2,'0')} · <span style="color:var(--muted)">${c.style||''}</span></div>
+      <div class="concept-name">${c.name||'Untitled'}</div>
+      <div class="concept-tagline">"${c.headline||''}"</div>
+      <div style="margin-bottom:8px;">
+        <span class="concept-pill">${c.style||''}</span>
+        ${safeRef ? `<span class="concept-pill">${safeRef}</span>` : ''}
+      </div>
+      <div class="concept-desc"><strong style="color:var(--text);font-weight:500;">Visual:</strong> ${c.visual||''}</div>
+      <div class="concept-desc" style="margin-top:6px;"><strong style="color:var(--text);font-weight:500;">Emotion:</strong> ${c.emotion||''}</div>
+    `;
+    card.addEventListener('click', () => toggleConcept(i, card));
+    grid.appendChild(card);
+  });
+  document.getElementById('sel-target').textContent = targetCount;
+  updateSelectionInfo();
+}
+
+function toggleConcept(idx, card) {
+  if(selectedConcepts.has(idx)){ selectedConcepts.delete(idx); card.classList.remove('selected'); }
+  else {
+    if(selectedConcepts.size >= targetCount){
+      document.getElementById('sel-warning').textContent = `Max ${targetCount} selected. Deselect one first.`;
+      setTimeout(() => document.getElementById('sel-warning').textContent='', 2500);
+      return;
+    }
+    selectedConcepts.add(idx); card.classList.add('selected');
+  }
+  updateSelectionInfo(); updateGenerateBtn();
+}
+
+function updateSelectionInfo() { document.getElementById('sel-num').textContent = selectedConcepts.size; }
+function updateGenerateBtn() {
+  const btn = document.getElementById('generate-btn');
+  btn.disabled = !selectedConcepts.size;
+  btn.textContent = selectedConcepts.size > 0 ? `✦ Create ${selectedConcepts.size} Ad${selectedConcepts.size>1?'s':''}` : '✦ Create Concepts';
+}
+
+document.getElementById('generate-btn').addEventListener('click', async () => {
+  if(!selectedConcepts.size) return;
+  const apiKey = document.getElementById('api-key').value.trim();
+  const brand = document.getElementById('brand-context').value.trim();
+  const chosen = Array.from(selectedConcepts).map(i => generatedConcepts[i]);
+  goPage(3);
+
+  const grid = document.getElementById('ads-grid');
+  const badge = document.getElementById('ads-badge');
+  let completed = 0;
+  badge.textContent = `0 / ${chosen.length}`;
+  grid.innerHTML = '';
+
+  // Pre-convert primary image to RGBA PNG once, reuse for all generations
+  let primaryPngBlob = null;
+  if (uploadedImages[0]) {
+    try {
+      primaryPngBlob = await toRGBAPngBlob(uploadedImages[0].src, 1024);
+    } catch(e) {
+      console.warn('Image conversion failed, falling back to generation only:', e.message);
+    }
+  }
+
+  chosen.forEach(c => {
+    const safeId = (c.name||'ad').replace(/\W/g,'');
+    const card = document.createElement('div');
+    card.className = 'ad-card';
+    card.id = 'adcard-' + safeId;
+    card.innerHTML = `
+      <div class="ad-image">
+        <div class="ad-generating">
+          <div class="spinner"></div>
+          <span style="font-size:11px;color:var(--muted);max-width:160px;text-align:center;">Crafting "${c.name}"…<br>~30–60s</span>
+        </div>
+      </div>
+      <div class="ad-meta">
+        <div class="ad-concept-name">${c.name||''}</div>
+        <div class="ad-concept-tag">${c.headline||''}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  await Promise.all(chosen.map(async c => {
+    const safeId = (c.name||'ad').replace(/\W/g,'');
+    const card = document.getElementById('adcard-' + safeId);
+    const imgEl = card.querySelector('.ad-image');
+
+    try {
+      let imgSrc;
+      const prompt = buildImagePrompt(c, brand);
+
+      if (primaryPngBlob) {
+        // Send actual product image via /edits — RGBA PNG required
+        const formData = new FormData();
+        formData.append('model', 'gpt-image-1');
+        formData.append('prompt', prompt);
+        formData.append('n', '1');
+        formData.append('size', '1024x1024');
+        formData.append('quality', 'high');
+        // Filename must end in .png so OpenAI knows the format
+        formData.append('image', primaryPngBlob, 'product.png');
+
+        const res = await fetch('https://api.openai.com/v1/images/edits', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${apiKey}` },
+          body: formData
+        });
+        if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'Image edit failed'); }
+        const data = await res.json();
+        const imgData = data?.data?.[0];
+        if(!imgData) throw new Error('No image data returned');
+        imgSrc = imgData.url ? imgData.url : `data:image/png;base64,${imgData.b64_json}`;
+      } else {
+        // Fallback: text-only generation
+        const res = await fetch('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: JSON.stringify({ model:'gpt-image-1', prompt, n:1, size:'1024x1024', quality:'high' })
+        });
+        if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'Image gen failed'); }
+        const data = await res.json();
+        const imgData = data?.data?.[0];
+        if(!imgData) throw new Error('No image data returned');
+        imgSrc = imgData.url ? imgData.url : `data:image/png;base64,${imgData.b64_json}`;
+      }
+
+      completed++;
+      badge.textContent = `${completed} / ${chosen.length}`;
+      imgEl.innerHTML = `<img src="${imgSrc}" alt="${c.name}" />`;
+      const safeName = (c.name||'ad').replace(/'/g,'');
+      card.querySelector('.ad-meta').innerHTML = `
+        <div class="ad-concept-name">${c.name||''}</div>
+        <div class="ad-concept-tag">"${c.headline||''}" · ${c.style||''}</div>
+        <div class="ad-actions">
+          <button class="ad-btn" onclick="downloadAd('${imgSrc}','${safeName}')">⬇ Download</button>
+          <button class="ad-btn primary-btn" onclick="window.open('${imgSrc}','_blank')">Open Full</button>
+        </div>`;
+    } catch(e) {
+      imgEl.innerHTML = `<div class="ad-generating" style="color:var(--danger);">⚠ ${e.message}</div>`;
+      completed++; badge.textContent = `${completed} / ${chosen.length}`;
+    }
+  }));
+});
+
+function downloadAd(src, name) {
+  const a = document.createElement('a');
+  a.href = src; a.download = name.replace(/\s+/g,'-').toLowerCase() + '-ad.png';
+  a.target = '_blank'; a.click();
+}
+</script>
+</body>
+</html>
